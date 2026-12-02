@@ -7,6 +7,11 @@ export interface SamplingParameters {
   readonly seed: number
 }
 
+export interface SamplingSettings {
+  readonly current: SamplingParameters
+  readonly baseline: SamplingParameters | null
+}
+
 export interface SamplingCandidate extends TraceCandidate {
   readonly temperatureProbability: number
   readonly cumulativeProbability: number

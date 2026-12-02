@@ -20,6 +20,62 @@ test('分享链接在首次访问和已有进度时都恢复指定步骤', async
   await expect(page.getByText('步骤 05 / 14')).toBeVisible()
 })
 
+test('分享采样实验后，窄屏首次打开可恢复对比', async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    let clipboardText = ''
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => { clipboardText = text },
+        readText: async () => clipboardText,
+      },
+    })
+  })
+  await page.goto('/?step=13&mode=guided&from=share#main-content')
+  await page.getByRole('tab', { name: '二维计算' }).click()
+  const samplingLab = page.getByRole('region', { name: '采样实验' })
+  const temperature = samplingLab.getByRole('slider', { name: 'Temperature' })
+  await temperature.fill('0.5')
+  await samplingLab.getByRole('button', { name: '固定为基准' }).click()
+  await temperature.fill('1.5')
+
+  const share = page.getByRole('button', { name: '复制当前视图链接' })
+  await share.click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).not.toBe('')
+  const sharedUrl = new URL(await page.evaluate(() => navigator.clipboard.readText()))
+  expect(sharedUrl.searchParams.get('sampling')).toBeTruthy()
+  expect(sharedUrl.searchParams.get('from')).toBe('share')
+  expect(sharedUrl.hash).toBe('#main-content')
+
+  const recipientContext = await browser.newContext({ viewport: { width: 360, height: 800 } })
+  try {
+    const recipient = await recipientContext.newPage()
+    await recipient.addInitScript(() => {
+      localStorage.setItem('transformer-layerscape:tour-dismissed', 'true')
+    })
+    await recipient.goto(sharedUrl.href)
+    await expect(recipient.getByRole('tab', { name: '二维计算' })).toHaveAttribute('aria-selected', 'true')
+    const comparison = recipient.getByRole('table', { name: '采样结果对比' })
+    const candidateCount = comparison.getByRole('row').filter({
+      has: recipient.getByRole('rowheader', { name: '候选数量' }),
+    })
+    await expect(candidateCount.getByRole('cell')).toHaveText(['4 / 16', '5 / 16'])
+    const seed = recipient.getByRole('spinbutton', { name: 'Seed' })
+    await expect(seed).toHaveValue('7')
+    await expect(seed).toBeDisabled()
+  } finally {
+    await recipientContext.close()
+  }
+
+  await samplingLab.getByRole('button', { name: '清除基准' }).click()
+  await share.click()
+  await expect.poll(() => page.evaluate(async () => {
+    const copiedUrl = new URL(await navigator.clipboard.readText())
+    return copiedUrl.searchParams.has('sampling')
+  })).toBe(false)
+})
+
 test('窄屏章末练习可跳过，错题刷新后可回顾并重答', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/?step=2&mode=guided')

@@ -547,6 +547,11 @@ function Timeline({ store, lesson }: { store: ExplorerStoreApi; lesson: Lesson }
   )
 }
 
+function WorkspaceUrlSync({ store }: { store: ExplorerStoreApi }) {
+  useUrlStateSync(store)
+  return null
+}
+
 export function AppShell({
   store = explorerStore,
   onRetryTrace,
@@ -572,7 +577,6 @@ export function AppShell({
   const openHelp = useCallback(() => setLearningOverlay('help'), [])
   const closeLearningOverlay = useCallback(() => setLearningOverlay(null), [])
   const restartTour = useCallback(() => setLearningOverlay('tour'), [])
-  useUrlStateSync(store)
   const setLearningMode = store.getState().setMode
   const setMobileView = store.getState().setView
   const capabilityLabel =
@@ -617,6 +621,7 @@ export function AppShell({
       data-coarse-pointer={capabilities.coarsePointer}
       data-playback={playback}
     >
+      <WorkspaceUrlSync store={store} />
       <a className="skip-link" href="#main-content">
         跳到主要内容
       </a>
@@ -669,7 +674,7 @@ export function AppShell({
         <div className="topbar__tools">
           <RealModelDownload store={store} memoryTier={capabilities.memoryTier} />
           <ThemeToggle />
-          <ShareViewButton />
+          <ShareViewButton store={store} />
           <button ref={helpButtonRef} type="button" aria-label="打开帮助" title="学习帮助（?）" onClick={openHelp}>
             <CircleHelp size={19} aria-hidden="true" />
           </button>

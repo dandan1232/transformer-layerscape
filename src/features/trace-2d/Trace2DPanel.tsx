@@ -1,7 +1,7 @@
 import { max } from 'd3-array'
 import { format } from 'd3-format'
 import { scaleBand, scaleLinear } from 'd3-scale'
-import { type KeyboardEvent, useEffect, useMemo, useState } from 'react'
+import { type KeyboardEvent, useMemo, useState } from 'react'
 import { useStore } from 'zustand'
 import { useStepTransition } from '../../hooks/use-step-transition'
 import {
@@ -1077,32 +1077,16 @@ export function Trace2DPanel({ store, isActive }: Trace2DPanelProps) {
   const selectedTokenIndex = useStore(store, (state) => state.selectedTokenIndex)
   const selectedHeadIndex = useStore(store, (state) => state.selectedHeadIndex)
   const selectedEntityId = useStore(store, (state) => state.selectedEntityId)
+  const samplingSettings = useStore(store, (state) => state.samplingSettings)
   const bodyRef = useStepTransition(currentStepIndex, reducedMotion)
-  const [samplingParameters, setSamplingParameters] =
-    useState<SamplingParameters>(() =>
-      trace
-        ? normalizeSamplingParameters(
-            trace.output.defaultSampling,
-            trace.output.candidates.length,
-          )
-        : DEFAULT_SAMPLING_PARAMETERS,
-    )
-  const [pinnedSampling, setPinnedSampling] = useState<{
-    trace: ModelTrace
-    baseline: SamplingBaseline
-  } | null>(null)
-  const samplingBaseline = pinnedSampling?.trace === trace ? pinnedSampling.baseline : null
-
-  useEffect(() => {
-    setPinnedSampling(null)
-    if (!trace) return
-    setSamplingParameters(
-      normalizeSamplingParameters(
-        trace.output.defaultSampling,
-        trace.output.candidates.length,
-      ),
-    )
-  }, [trace])
+  const normalizedSamplingDefaults = useMemo(
+    () => trace
+      ? normalizeSamplingParameters(trace.output.defaultSampling, trace.output.candidates.length)
+      : DEFAULT_SAMPLING_PARAMETERS,
+    [trace],
+  )
+  const samplingParameters = samplingSettings?.current ?? normalizedSamplingDefaults
+  const baselineParameters = samplingSettings?.baseline ?? null
 
   const samplingExperiment = useMemo(
     () =>
@@ -1111,6 +1095,16 @@ export function Trace2DPanel({ store, isActive }: Trace2DPanelProps) {
         : null,
     [currentStep?.phase, samplingParameters, trace],
   )
+  const samplingBaseline = useMemo<SamplingBaseline | null>(() => {
+    if (!trace || !baselineParameters) return null
+    const baseline = runSamplingExperiment(trace.output.candidates, baselineParameters)
+    return {
+      parameters: baseline.parameters,
+      sampledToken: baseline.sampledCandidate?.token,
+      eligibleCount: baseline.eligibleCount,
+      leadingCandidates: baseline.candidates.slice(0, 5),
+    }
+  }, [baselineParameters, trace])
 
   if (!trace || !currentStep) {
     return (
@@ -1173,14 +1167,11 @@ export function Trace2DPanel({ store, isActive }: Trace2DPanelProps) {
       ? experimentProbabilityTensor
       : tensor,
   )
-  const normalizedSamplingDefaults = normalizeSamplingParameters(
-    trace.output.defaultSampling,
-    trace.output.candidates.length,
-  )
   const updateSamplingParameters = (parameters: SamplingParameters) =>
-    setSamplingParameters(
-      normalizeSamplingParameters(parameters, trace.output.candidates.length),
-    )
+    store.getState().setSamplingSettings({
+      current: normalizeSamplingParameters(parameters, trace.output.candidates.length),
+      baseline: baselineParameters,
+    })
 
   return (
     <section
@@ -1243,14 +1234,9 @@ export function Trace2DPanel({ store, isActive }: Trace2DPanelProps) {
           defaults={normalizedSamplingDefaults}
           baseline={samplingBaseline}
           onChange={updateSamplingParameters}
-          onToggleBaseline={() => setPinnedSampling(samplingBaseline ? null : {
-            trace,
-            baseline: {
-              parameters: samplingExperiment.parameters,
-              sampledToken: samplingExperiment.sampledCandidate?.token,
-              eligibleCount: samplingExperiment.eligibleCount,
-              leadingCandidates: samplingExperiment.candidates.slice(0, 5),
-            },
+          onToggleBaseline={() => store.getState().setSamplingSettings({
+            current: samplingParameters,
+            baseline: baselineParameters ? null : samplingParameters,
           })}
         />
       )}

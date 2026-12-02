@@ -135,7 +135,16 @@ export function createExplorerPersistenceController(
     if (!savingEnabled || disposed) return
     writeExplorerSnapshot(storage, createExplorerSnapshot(store.getState()))
   }
-  const unsubscribe = store.subscribe(save)
+  const unsubscribe = store.subscribe((state, previous) => {
+    if (state.mode !== previous.mode ||
+      state.view !== previous.view ||
+      state.currentStepIndex !== previous.currentStepIndex ||
+      state.guidedStepIndex !== previous.guidedStepIndex ||
+      state.playbackRate !== previous.playbackRate ||
+      state.selectedEntityId !== previous.selectedEntityId) {
+      save()
+    }
+  })
 
   const enableSaving = () => {
     if (disposed) return

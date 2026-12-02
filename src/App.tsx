@@ -3,6 +3,7 @@ import { PresetTraceAdapter } from './adapters/preset/preset-trace-adapter'
 import { AppShell } from './app/AppShell'
 import { coreLesson } from './content/lessons/core-lesson'
 import { validateLesson } from './domain/lesson/lesson-validator'
+import { decodeSamplingShare } from './features/share/sampling-share'
 import { readInitialUrlState } from './hooks/use-url-state'
 import { explorerStore } from './store/explorer-store'
 import { createExplorerPersistenceController } from './store/explorer-persistence'
@@ -37,6 +38,13 @@ function App() {
         }
         if (initialUrl.step !== undefined) {
           explorerStore.getState().goToStep(initialUrl.step)
+          if (initialUrl.sampling && trace.steps[initialUrl.step]?.operation === 'sample-token') {
+            const settings = decodeSamplingShare(initialUrl.sampling, trace)
+            if (settings) {
+              explorerStore.getState().setSamplingSettings(settings)
+              explorerStore.getState().setView('2d')
+            }
+          }
         }
       })
       .catch((error: unknown) => {

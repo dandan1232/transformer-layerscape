@@ -1,4 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
+import type { SamplingSettings } from '../domain/sampling/sampling'
 import type { ModelTrace, TraceEntityId } from '../domain/trace/trace'
 
 export type TraceStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -25,6 +26,7 @@ export interface ExplorerState {
   selectedEntityId: TraceEntityId | null
   cameraMode: CameraMode
   reducedMotion: boolean
+  samplingSettings: SamplingSettings | null
 }
 
 export interface ExplorerActions {
@@ -50,6 +52,7 @@ export interface ExplorerActions {
   selectHead: (index: number | null) => void
   setCameraMode: (mode: CameraMode) => void
   setReducedMotion: (reducedMotion: boolean) => void
+  setSamplingSettings: (settings: SamplingSettings) => void
   restoreProgress: (
     currentStepIndex: number,
     guidedStepIndex: number,
@@ -80,6 +83,7 @@ function initialState(): ExplorerState {
     selectedEntityId: null,
     cameraMode: 'guided',
     reducedMotion: false,
+    samplingSettings: null,
   }
 }
 
@@ -159,6 +163,7 @@ function readyTracePatch(trace: ModelTrace) {
     trace,
     playback: 'paused' as const,
     cameraMode: 'guided' as const,
+    samplingSettings: null,
     guidedStepIndex: 0,
     ...stepPatch(trace, 0),
   }
@@ -401,6 +406,7 @@ export function createExplorerStore(): ExplorerStoreApi {
 
     setCameraMode: (cameraMode) => set({ cameraMode }),
     setReducedMotion: (reducedMotion) => set({ reducedMotion }),
+    setSamplingSettings: (samplingSettings) => set({ samplingSettings }),
     restoreProgress: (currentStepIndex, guidedStepIndex, selectedEntityId) => {
       const trace = get().trace
       if (!trace) return
