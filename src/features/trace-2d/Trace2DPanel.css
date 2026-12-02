@@ -107,7 +107,8 @@
   line-height: 1.55;
 }
 
-.sampling-lab__heading button {
+.sampling-lab__heading button,
+.sampling-lab__footer button {
   min-height: 2.5rem;
   flex: 0 0 auto;
   padding-inline: var(--space-3);
@@ -181,17 +182,84 @@
   line-height: 1.45;
 }
 
-.sampling-lab__result {
+.sampling-lab__footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+.sampling-lab__footer button {
+  font-weight: 700;
+}
+
+.sampling-lab__result {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
   padding: var(--space-2) var(--space-3);
   color: var(--ink-700);
   background: var(--amber-300);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
+}
+
+.sampling-lab__footer button[aria-expanded='true'] {
+  color: var(--amber-ink);
+  border-color: var(--amber-500);
+}
+
+.sampling-comparison {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: var(--ink-700);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.sampling-comparison caption {
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--border-light);
+  text-align: start;
+  line-height: 1.55;
+}
+
+.sampling-comparison caption strong {
+  display: block;
+  color: var(--ink-900);
+  font-size: var(--text-sm);
+}
+
+.sampling-comparison th,
+.sampling-comparison td {
+  padding: var(--space-1) var(--space-2);
+  border-block-end: 1px solid var(--border-light);
+  text-align: end;
+}
+
+.sampling-comparison thead th {
+  color: var(--ink-900);
+  background: var(--paper-50);
+}
+
+.sampling-comparison th:first-child {
+  width: 40%;
+  text-align: start;
+}
+
+.sampling-comparison__token {
+  white-space: pre-wrap;
+}
+
+.sampling-comparison__probabilities tr:first-child > * {
+  border-block-start: 2px solid var(--border-light);
 }
 
 .sampling-lab__result strong {
@@ -973,6 +1041,7 @@
   .trace2d-step-strip button,
   .trace2d-head-switch button,
   .sampling-lab__heading button,
+  .sampling-lab__footer button,
   .sampling-lab__controls input[type='number'] {
     min-height: 3rem;
   }

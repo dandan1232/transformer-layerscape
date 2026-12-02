@@ -8,6 +8,7 @@ import {
   DEFAULT_SAMPLING_PARAMETERS,
   normalizeSamplingParameters,
   runSamplingExperiment,
+  type SamplingCandidate,
   type SamplingExperiment,
   type SamplingParameters,
 } from '../../domain/sampling/sampling'
@@ -37,9 +38,20 @@ interface Trace2DPanelProps {
   readonly isActive: boolean
 }
 
+interface SamplingBaseline {
+  readonly parameters: SamplingParameters
+  readonly sampledToken: string | undefined
+  readonly eligibleCount: number
+  readonly leadingCandidates: readonly SamplingCandidate[]
+}
+
 const svgWidth = 720
 const svgHeight = 360
 const numberFormat = format('.3~f')
+const samplingPercentFormat = new Intl.NumberFormat('zh-CN', {
+  style: 'percent',
+  maximumFractionDigits: 2,
+})
 
 function activateWithKeyboard(event: KeyboardEvent<SVGGElement>, action: () => void) {
   if (event.key !== 'Enter' && event.key !== ' ') return
@@ -780,24 +792,112 @@ function OutputDiagram({
   )
 }
 
+function formatSamplingProbability(candidate: SamplingCandidate) {
+  if (!candidate.eligible) return '未入选'
+  if (candidate.probability > 0 && candidate.probability < 0.0001) return '<0.01%'
+  return samplingPercentFormat.format(candidate.probability)
+}
+
+function formatSamplingToken(token: string | undefined) {
+  if (token === undefined) return '—'
+  return token.trim() ? `“${token}”` : '空格'
+}
+
+function SamplingComparison({
+  baseline,
+  experiment,
+}: {
+  baseline: SamplingBaseline
+  experiment: SamplingExperiment
+}) {
+  const candidateCount = experiment.candidates.length
+
+  return (
+    <table
+      className="sampling-comparison"
+      id="sampling-comparison"
+      aria-labelledby="sampling-comparison-title"
+      aria-describedby="sampling-comparison-note"
+    >
+      <caption>
+        <strong id="sampling-comparison-title">采样结果对比</strong>
+        <span id="sampling-comparison-note">
+          两组使用同一个 Seed {baseline.parameters.seed}。下表展示排名前 {baseline.leadingCandidates.length} 的词块在筛选后的抽取概率。
+        </span>
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">项目</th>
+          <th scope="col">基准</th>
+          <th scope="col">当前</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Temperature</th>
+          <td>{baseline.parameters.temperature.toFixed(1)}</td>
+          <td>{experiment.parameters.temperature.toFixed(1)}</td>
+        </tr>
+        <tr>
+          <th scope="row">Top-k</th>
+          <td>{baseline.parameters.topK}</td>
+          <td>{experiment.parameters.topK}</td>
+        </tr>
+        <tr>
+          <th scope="row">Top-p</th>
+          <td>{baseline.parameters.topP.toFixed(2)}</td>
+          <td>{experiment.parameters.topP.toFixed(2)}</td>
+        </tr>
+        <tr>
+          <th scope="row">候选数量</th>
+          <td>{baseline.eligibleCount} / {candidateCount}</td>
+          <td>{experiment.eligibleCount} / {candidateCount}</td>
+        </tr>
+        <tr>
+          <th scope="row">抽中词块</th>
+          <td className="sampling-comparison__token">{formatSamplingToken(baseline.sampledToken)}</td>
+          <td className="sampling-comparison__token">{formatSamplingToken(experiment.sampledCandidate?.token)}</td>
+        </tr>
+      </tbody>
+      <tbody className="sampling-comparison__probabilities">
+        {baseline.leadingCandidates.map((candidate) => {
+          const current = experiment.candidates.find((entry) => entry.tokenId === candidate.tokenId)
+          return (
+            <tr key={candidate.tokenId}>
+              <th className="sampling-comparison__token" scope="row">{formatSamplingToken(candidate.token)}</th>
+              <td>{formatSamplingProbability(candidate)}</td>
+              <td>{current ? formatSamplingProbability(current) : '—'}</td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
 function SamplingControls({
   mode,
   experiment,
   defaults,
+  baseline,
   onChange,
+  onToggleBaseline,
 }: {
   mode: 'temperature' | 'sampling'
   experiment: SamplingExperiment
   defaults: SamplingParameters
+  baseline: SamplingBaseline | null
   onChange: (parameters: SamplingParameters) => void
+  onToggleBaseline: () => void
 }) {
   const { parameters, sampledCandidate } = experiment
   const isSampling = mode === 'sampling'
+  const resetParameters = baseline ? { ...defaults, seed: baseline.parameters.seed } : defaults
   const isDefault =
-    parameters.temperature === defaults.temperature &&
-    parameters.topK === defaults.topK &&
-    parameters.topP === defaults.topP &&
-    parameters.seed === defaults.seed
+    parameters.temperature === resetParameters.temperature &&
+    parameters.topK === resetParameters.topK &&
+    parameters.topP === resetParameters.topP &&
+    parameters.seed === resetParameters.seed
   const update = (patch: Partial<SamplingParameters>) =>
     onChange({ ...parameters, ...patch })
   const topCandidate = experiment.candidates[0]
@@ -820,7 +920,7 @@ function SamplingControls({
         <button
           type="button"
           disabled={isDefault}
-          onClick={() => onChange(defaults)}
+          onClick={() => onChange(resetParameters)}
         >
           恢复默认
         </button>
@@ -911,31 +1011,45 @@ function SamplingControls({
                 step="1"
                 value={parameters.seed}
                 aria-label="Seed"
+                disabled={baseline !== null}
                 onChange={(event) =>
                   update({ seed: event.currentTarget.valueAsNumber })
                 }
               />
-              <small>相同参数与 Seed 得到相同结果</small>
+              <small>{baseline ? '清除基准后可修改 Seed' : '相同参数与 Seed 得到相同结果'}</small>
             </label>
           </>
         )}
       </div>
 
-      <p className="sampling-lab__result" aria-live="polite">
-        {isSampling ? (
-          <>
-            候选池 <strong>{experiment.eligibleCount} / {experiment.candidates.length}</strong>
-            <span aria-hidden="true">→</span>
-            Seed {parameters.seed} 采样 <strong>“{sampledLabel}”</strong>
-          </>
-        ) : (
-          <>
-            当前最高候选 <strong>“{topLabel}”</strong>
-            <span aria-hidden="true">·</span>
-            <strong>{((topCandidate?.temperatureProbability ?? 0) * 100).toFixed(1)}%</strong>
-          </>
+      <div className="sampling-lab__footer">
+        <p className="sampling-lab__result" aria-live="polite">
+          {isSampling ? (
+            <>
+              候选池 <strong>{experiment.eligibleCount} / {experiment.candidates.length}</strong>
+              <span aria-hidden="true">→</span>
+              Seed {parameters.seed} 采样 <strong>“{sampledLabel}”</strong>
+            </>
+          ) : (
+            <>
+              当前最高候选 <strong>“{topLabel}”</strong>
+              <span aria-hidden="true">·</span>
+              <strong>{((topCandidate?.temperatureProbability ?? 0) * 100).toFixed(1)}%</strong>
+            </>
+          )}
+        </p>
+        {isSampling && (
+          <button
+            type="button"
+            aria-expanded={baseline !== null}
+            aria-controls={baseline ? 'sampling-comparison' : undefined}
+            onClick={onToggleBaseline}
+          >
+            {baseline ? '清除基准' : '固定为基准'}
+          </button>
         )}
-      </p>
+      </div>
+      {isSampling && baseline && <SamplingComparison baseline={baseline} experiment={experiment} />}
     </section>
   )
 }
@@ -973,8 +1087,14 @@ export function Trace2DPanel({ store, isActive }: Trace2DPanelProps) {
           )
         : DEFAULT_SAMPLING_PARAMETERS,
     )
+  const [pinnedSampling, setPinnedSampling] = useState<{
+    trace: ModelTrace
+    baseline: SamplingBaseline
+  } | null>(null)
+  const samplingBaseline = pinnedSampling?.trace === trace ? pinnedSampling.baseline : null
 
   useEffect(() => {
+    setPinnedSampling(null)
     if (!trace) return
     setSamplingParameters(
       normalizeSamplingParameters(
@@ -1121,7 +1241,17 @@ export function Trace2DPanel({ store, isActive }: Trace2DPanelProps) {
           }
           experiment={samplingExperiment}
           defaults={normalizedSamplingDefaults}
+          baseline={samplingBaseline}
           onChange={updateSamplingParameters}
+          onToggleBaseline={() => setPinnedSampling(samplingBaseline ? null : {
+            trace,
+            baseline: {
+              parameters: samplingExperiment.parameters,
+              sampledToken: samplingExperiment.sampledCandidate?.token,
+              eligibleCount: samplingExperiment.eligibleCount,
+              leadingCandidates: samplingExperiment.candidates.slice(0, 5),
+            },
+          })}
         />
       )}
 

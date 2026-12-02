@@ -241,6 +241,17 @@ test('移动端采样实验视觉基线', async ({ page }) => {
     fullPage: true,
     maxDiffPixelRatio: 0.01,
   })
+
+  await samplingLab.getByRole('button', { name: '固定为基准' }).click()
+  const comparison = samplingLab.getByRole('table', { name: '采样结果对比' })
+  await expect(comparison).toBeVisible()
+  const comparisonLayout = await comparison.evaluate((table) => ({
+    right: table.getBoundingClientRect().right,
+    viewportWidth: window.innerWidth,
+    pageScrollWidth: document.documentElement.scrollWidth,
+  }))
+  expect(comparisonLayout.right).toBeLessThanOrEqual(comparisonLayout.viewportWidth)
+  expect(comparisonLayout.pageScrollWidth).toBeLessThanOrEqual(comparisonLayout.viewportWidth)
 })
 
 test('移动端横屏恢复二维课程视觉基线', async ({ page }) => {

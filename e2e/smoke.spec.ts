@@ -165,9 +165,31 @@ test('预置课程完成 next-token prediction 主路径', async ({ page }) => {
 
   await page.getByRole('button', { name: '跳到第 14 步：选出下一个 Token' }).click()
   const samplingLab = page.getByRole('region', { name: '采样实验' })
+  const temperature = samplingLab.getByRole('slider', { name: 'Temperature' })
+  const seed = samplingLab.getByRole('spinbutton', { name: 'Seed' })
   await expect(samplingLab.getByRole('slider', { name: 'Top-k' })).toBeVisible()
   await expect(samplingLab.getByRole('slider', { name: 'Top-p' })).toBeVisible()
-  await expect(samplingLab.getByRole('spinbutton', { name: 'Seed' })).toHaveValue('7')
+  await expect(seed).toHaveValue('7')
+
+  await temperature.fill('0.5')
+  await samplingLab.getByRole('button', { name: '固定为基准' }).click()
+  await expect(seed).toBeDisabled()
+
+  const comparison = samplingLab.getByRole('table', { name: '采样结果对比' })
+  await expect(comparison.getByRole('columnheader', { name: '基准' })).toBeVisible()
+  await expect(comparison.getByRole('columnheader', { name: '当前' })).toBeVisible()
+  await expect(comparison.getByRole('rowheader', { name: '抽中词块' })).toBeVisible()
+  const candidateCount = comparison.getByRole('row').filter({
+    has: page.getByRole('rowheader', { name: '候选数量' }),
+  })
+  await expect(candidateCount.getByRole('cell')).toHaveText(['4 / 16', '4 / 16'])
+  await temperature.fill('1.5')
+  await expect(candidateCount.getByRole('cell')).toHaveText(['4 / 16', '5 / 16'])
+  await expect(seed).toHaveValue('7')
+
+  await samplingLab.getByRole('button', { name: '清除基准' }).click()
+  await expect(comparison).toHaveCount(0)
+  await expect(seed).toBeEnabled()
   await samplingLab.getByRole('slider', { name: 'Top-k' }).fill('1')
   await expect(samplingLab).toContainText('候选池 1 / 16')
   await expect(page.getByText('100.0%').first()).toBeVisible()

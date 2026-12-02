@@ -311,4 +311,38 @@ describe('二维计算视图', () => {
     expect(within(samplingLab).getByText('1 / 16')).toBeVisible()
     expect(screen.getAllByText('100.0%').length).toBeGreaterThan(0)
   })
+
+  it('保留同一轨迹的采样基准，恢复默认时锁住 Seed，换轨迹后清除', async () => {
+    const user = userEvent.setup()
+    const store = createExplorerStore()
+    store.getState().setTrace(verticalSliceTrace)
+    store.getState().goToStep(13)
+    render(<Trace2DPanel store={store} isActive />)
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Seed' }), { target: { value: '9' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Temperature' }), { target: { value: '0.5' } })
+    await user.click(screen.getByRole('button', { name: '固定为基准' }))
+    fireEvent.change(screen.getByRole('slider', { name: 'Temperature' }), { target: { value: '1.5' } })
+
+    const comparison = within(screen.getByRole('table', { name: '采样结果对比' }))
+    const punctuation = within(comparison.getByRole('rowheader', { name: '“.”' }).closest('tr')!)
+    expect(punctuation.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['42.32%', '25.89%'])
+    expect(comparison.getByText('未入选')).toBeVisible()
+
+    act(() => store.getState().goToStep(12))
+    expect(screen.queryByRole('table', { name: '采样结果对比' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '恢复默认' }))
+    act(() => store.getState().goToStep(13))
+    expect(screen.getByRole('table', { name: '采样结果对比' })).toBeVisible()
+    expect(screen.getByRole('spinbutton', { name: 'Seed' })).toBeDisabled()
+    expect(screen.getByRole('spinbutton', { name: 'Seed' })).toHaveValue(9)
+
+    act(() => {
+      store.getState().setTrace({ ...verticalSliceTrace, source: 'onnx' })
+      store.getState().goToStep(13)
+    })
+    expect(screen.queryByRole('table', { name: '采样结果对比' })).not.toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: 'Seed' })).toBeEnabled()
+    expect(screen.getByRole('spinbutton', { name: 'Seed' })).toHaveValue(7)
+  })
 })
