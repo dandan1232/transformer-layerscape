@@ -17,14 +17,15 @@ import {
 import { useStore } from 'zustand'
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary'
 import { coreLesson, createCoreLesson } from '../content/lessons/core-lesson'
-import type { Lesson } from '../domain/lesson/lesson'
+import type { Lesson, LessonChapterId } from '../domain/lesson/lesson'
 import {
   findLessonStepContext,
   flattenLessonSteps,
   getAdjacentLessonStep,
   navigateToLessonStep,
 } from '../features/lesson-panel/lesson-navigation'
-import { LessonQuiz } from '../features/lesson-panel/lesson-quiz'
+import { LessonQuiz, LessonReview } from '../features/lesson-panel/lesson-quiz'
+import { useLessonQuizAnswers, type LessonQuizAnswers } from '../features/lesson-panel/lesson-quiz-state'
 import { Trace2DPanel } from '../features/trace-2d/Trace2DPanel'
 import { RealModelDownload } from '../features/real-model/RealModelDownload'
 import { WelcomeTour } from '../features/onboarding/welcome-tour'
@@ -232,10 +233,14 @@ function LessonPanel({
   store,
   isActive,
   lesson,
+  quizAnswers,
+  onQuizAnswer,
 }: {
   store: ExplorerStoreApi
   isActive: boolean
   lesson: Lesson
+  quizAnswers: LessonQuizAnswers
+  onQuizAnswer: (chapterId: LessonChapterId, optionIndex: number) => void
 }) {
   const trace = useStore(store, (state) => state.trace)
   const traceStatus = useStore(store, (state) => state.traceStatus)
@@ -302,6 +307,8 @@ function LessonPanel({
             </aside>
           )}
         </div>
+
+        {canNavigate && <LessonReview lesson={lesson} answers={quizAnswers} onNavigate={navigate} />}
 
         <ol className="chapter-track" aria-label="课程章节进度">
           {lesson.chapters.map((chapter, chapterIndex) => {
@@ -370,7 +377,12 @@ function LessonPanel({
           </div>
         </details>
         {canNavigate && context.stepIndex === context.chapter.steps.length - 1 && (
-          <LessonQuiz key={context.chapter.id} chapterId={context.chapter.id} />
+          <LessonQuiz
+            key={context.chapter.id}
+            chapterId={context.chapter.id}
+            selectedIndex={quizAnswers[context.chapter.id] ?? null}
+            onAnswer={(index) => onQuizAnswer(context.chapter.id, index)}
+          />
         )}
       </div>
 
@@ -548,6 +560,7 @@ export function AppShell({
   const trace = useStore(store, (state) => state.trace)
   const traceSource = trace?.source
   const lesson = useMemo(() => trace ? createCoreLesson(trace) : coreLesson, [trace])
+  const [quizAnswers, recordQuizAnswer] = useLessonQuizAnswers()
   const traceError = useStore(store, (state) => state.traceError)
   const traceRequestId = useStore(store, (state) => state.traceRequestId)
   const playback = useStore(store, (state) => state.playback)
@@ -710,7 +723,13 @@ export function AppShell({
           labelledBy="mobile-view-lesson"
           panelClassName={`workspace-panel lesson-panel${mobileView === 'lesson' ? ' is-mobile-active' : ''}`}
         >
-          <LessonPanel store={store} lesson={lesson} isActive={mobileView === 'lesson'} />
+          <LessonPanel
+            store={store}
+            lesson={lesson}
+            isActive={mobileView === 'lesson'}
+            quizAnswers={quizAnswers}
+            onQuizAnswer={recordQuizAnswer}
+          />
         </FeatureErrorBoundary>
         <FeatureErrorBoundary
           key={`2d:${traceRequestId}:${traceStatus}`}

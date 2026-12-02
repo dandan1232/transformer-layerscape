@@ -14,6 +14,7 @@ function renderAppShell({ withTrace = false } = {}) {
 
 describe('中文学习工作台外壳', () => {
   beforeEach(() => {
+    localStorage.clear()
     localStorage.setItem('transformer-layerscape:tour-dismissed', 'true')
   })
 
@@ -55,7 +56,7 @@ describe('中文学习工作台外壳', () => {
     expect(screen.queryByRole('region', { name: '章末小练习' })).not.toBeInTheDocument()
   })
 
-  it('章末练习未答或答错都能继续，返回时重新选择答案', async () => {
+  it('章末练习未答或答错都能继续，返回时显示最近答案', async () => {
     const user = userEvent.setup()
     const { store } = renderAppShell({ withTrace: true })
     act(() => store.getState().goToStep(2))
@@ -71,10 +72,11 @@ describe('中文学习工作台外壳', () => {
     await user.click(nextButton())
     expect(store.getState().currentStepIndex).toBe(3)
     expect(screen.queryByRole('region', { name: '章末小练习' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '错题回顾' })).toHaveTextContent('为什么要加入位置信息？')
 
     await user.click(screen.getByRole('button', { name: '上一项' }))
-    expect(screen.getAllByRole('radio').every((option) => !(option as HTMLInputElement).checked)).toBe(true)
-    expect(within(screen.getByRole('region', { name: '章末小练习' })).getByRole('status')).toBeEmptyDOMElement()
+    expect(screen.getByRole('radio', { name: '增加词表里的词' })).toBeChecked()
+    expect(within(screen.getByRole('region', { name: '章末小练习' })).getByRole('status')).toHaveTextContent('再想一想。')
   })
 
   it('课程随输入和模型切换更新，采样导航使用当前轨迹的输出实体', async () => {

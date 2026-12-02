@@ -20,28 +20,50 @@ test('分享链接在首次访问和已有进度时都恢复指定步骤', async
   await expect(page.getByText('步骤 05 / 14')).toBeVisible()
 })
 
-test('窄屏章末练习可重选、可跳过且不阻塞课程导航', async ({ page }) => {
+test('窄屏章末练习可跳过，错题刷新后可回顾并重答', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/?step=2&mode=guided')
   const quiz = page.getByRole('region', { name: '章末小练习' })
+  const review = page.getByRole('region', { name: '错题回顾' })
   await expect(quiz).toBeVisible()
   await expect(quiz.getByRole('radio')).toHaveCount(3)
   await expect(page.getByRole('button', { name: '下一项' })).toBeEnabled()
-
-  await quiz.getByRole('radio', { name: '增加词表里的词' }).check()
-  await expect(quiz.getByRole('status')).toContainText('再想一想。')
-  await quiz.getByRole('radio', { name: '告诉模型词块的先后顺序' }).check()
-  await expect(quiz.getByRole('status')).toContainText('答对了。')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
   await page.getByRole('button', { name: '下一项' }).click()
   await expect(page.getByText('步骤 04 / 14')).toBeVisible()
   await expect(quiz).toHaveCount(0)
 
   await page.getByRole('button', { name: '上一项' }).click()
+  await expect(quiz).toBeVisible()
   await expect(quiz.locator('input:checked')).toHaveCount(0)
+  await expect(review).toHaveCount(0)
+
+  await page.goto('/?step=6&mode=guided')
+  const question = '使用因果注意力时，当前位置可以读取哪些内容？'
+  const wrongOption = quiz.getByRole('radio', { name: '只能读取自己' })
+  const reviewButton = review.getByRole('button', { name: `复习：${question}` })
+  await wrongOption.check()
+  await expect(quiz.getByRole('status')).toContainText('再想一想。')
+  await expect(review).toContainText(question)
+  await expect(reviewButton).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  await page.reload()
+  await expect(wrongOption).toBeChecked()
+  await expect(quiz.getByRole('status')).toContainText('当前位置也能读取之前已经出现的词块')
+  await reviewButton.click()
+  await expect(page.getByText('步骤 06 / 14')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '不让当前位置偷看未来' })).toBeFocused()
+
   await page.getByRole('button', { name: '下一项' }).click()
-  await expect(page.getByText('步骤 04 / 14')).toBeVisible()
+  await expect(wrongOption).toBeChecked()
+  await quiz.getByRole('radio', { name: '自己和之前的位置' }).check()
+  await expect(quiz.getByRole('status')).toContainText('答对了。')
+  await expect(review).toHaveCount(0)
+
+  await page.reload()
+  await expect(quiz.getByRole('radio', { name: '自己和之前的位置' })).toBeChecked()
+  await expect(review).toHaveCount(0)
 })
 
 test('学习快捷键控制步骤和播放且不会抢占表单按键', async ({ page }) => {

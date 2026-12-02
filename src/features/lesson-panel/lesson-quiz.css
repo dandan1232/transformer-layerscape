@@ -1,4 +1,5 @@
-.lesson-quiz {
+.lesson-quiz,
+.lesson-review {
   min-width: 0;
   color: var(--ink-900);
   overflow-wrap: anywhere;
@@ -84,4 +85,33 @@
 
 .lesson-quiz__feedback strong {
   color: var(--ink-900);
+}
+
+.lesson-review {
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--border-light);
+}
+
+.lesson-review h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+}
+
+.lesson-review ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-review li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-700);
+  font-size: var(--text-sm);
+  line-height: 1.55;
 }
