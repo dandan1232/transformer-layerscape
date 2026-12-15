@@ -369,6 +369,11 @@
   cursor: not-allowed;
 }
 
+.topbar__tools .lab-trigger:disabled,
+[data-theme='light'] .topbar__tools .lab-trigger {
+  color: var(--starlight-200);
+}
+
 .data-alert {
   grid-column: 1 / -1;
   width: 100%;
