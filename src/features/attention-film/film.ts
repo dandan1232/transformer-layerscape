@@ -5,8 +5,8 @@ export const shotSeconds = 5
 export const shots = ['选词块', '遮住未来', '分配权重', '汇总信息'] as const
 export const filmSeconds = shots.length * shotSeconds
 
-export function shotAt(seconds: number) {
-  return Math.min(shots.length - 1, Math.floor(seconds / shotSeconds))
+export function shotAt(seconds: number, count: number = shots.length) {
+  return Math.min(count - 1, Math.floor(seconds / shotSeconds))
 }
 
 export function percent(value: number) {

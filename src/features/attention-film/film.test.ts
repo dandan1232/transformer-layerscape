@@ -38,6 +38,6 @@ describe('注意力短片分镜', () => {
   })
 
   it('拖到片尾仍停在最后一个镜头', () => {
-    expect([0, 4.9, 5, 10, 15, filmSeconds].map(shotAt)).toEqual([0, 0, 1, 2, 3, shots.length - 1])
+    expect([0, 4.9, 5, 10, 15, filmSeconds].map((time) => shotAt(time))).toEqual([0, 0, 1, 2, 3, shots.length - 1])
   })
 })

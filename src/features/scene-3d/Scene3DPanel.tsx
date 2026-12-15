@@ -1,6 +1,6 @@
 import { Html, Line, OrbitControls } from '@react-three/drei'
 import { addAfterEffect, Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Clapperboard, Focus, MousePointer2, Orbit, RefreshCcw, ShieldCheck } from 'lucide-react'
+import { Clapperboard, Focus, MousePointer2, Orbit, RefreshCcw, Route, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Color,
@@ -16,7 +16,7 @@ import {
 } from '../../platform/capabilities'
 import { selectCurrentStep, selectSelectedEntity } from '../../store/explorer-selectors'
 import type { ExplorerStoreApi } from '../../store/explorer-store'
-import { AttentionFilmPlayer } from '../attention-film/AttentionFilmPlayer'
+import { FilmPlayer, type FilmMode } from '../attention-film/AttentionFilmPlayer'
 import {
   createSceneLayout,
   getCameraTransitionAlpha,
@@ -936,7 +936,12 @@ export function Scene3DPanel({
   const [contextStatus, setContextStatus] = useState<'ready' | 'lost'>('ready')
   const [sceneRevision, setSceneRevision] = useState(0)
   const [sceneReady, setSceneReady] = useState(false)
-  const [filmOpen, setFilmOpen] = useState(false)
+  const [film, setFilm] = useState<FilmMode | null>(null)
+  const parameters = useStore(store, (state) => state.samplingSettings?.current)
+  const openFilm = (mode: FilmMode) => {
+    store.getState().pausePlayback()
+    setFilm(mode)
+  }
   const hasWebGL = capabilities.threeDMode !== 'none'
   const canRenderCanvas = Boolean(trace && layout) && hasWebGL && contextStatus === 'ready'
   const reducedDetail = capabilities.threeDMode === 'reduced'
@@ -980,12 +985,21 @@ export function Scene3DPanel({
           <button
             type="button"
             className="scene-control scene3d-film"
+            aria-label="Token 第一人称穿越"
+            title="跟随最后一个词块，穿越模型并揭晓下一词"
             disabled={!trace || traceStatus !== 'ready'}
             aria-haspopup="dialog"
-            onClick={() => {
-              store.getState().pausePlayback()
-              setFilmOpen(true)
-            }}
+            onClick={() => openFilm('journey')}
+          >
+            <Route size={17} aria-hidden="true" />
+            Token 穿越
+          </button>
+          <button
+            type="button"
+            className="scene-control"
+            disabled={!trace || traceStatus !== 'ready'}
+            aria-haspopup="dialog"
+            onClick={() => openFilm('attention')}
           >
             <Clapperboard size={17} aria-hidden="true" />
             3D 注意力短片
@@ -1004,13 +1018,15 @@ export function Scene3DPanel({
         </section>
       </header>
 
-      {filmOpen && trace && (
-        <AttentionFilmPlayer
+      {film && trace && (
+        <FilmPlayer
+          mode={film}
+          parameters={parameters}
           trace={trace}
           initialToken={selectedTokenIndex}
           initialHead={selectedHeadIndex}
           reducedMotion={reducedMotion}
-          onClose={() => setFilmOpen(false)}
+          onClose={() => setFilm(null)}
         />
       )}
 
@@ -1024,7 +1040,7 @@ export function Scene3DPanel({
               aria-label="可旋转的 Transformer 三维模型空间"
               aria-busy={!sceneReady}
               data-scene-ready={sceneReady}
-              frameloop={filmOpen ? 'never' : 'always'}
+              frameloop={film ? 'never' : 'always'}
               dpr={reducedDetail ? 1 : [1, 1.5]}
               camera={{ position: [7, 5, 9], fov: 46, near: 0.1, far: 100 }}
               gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}

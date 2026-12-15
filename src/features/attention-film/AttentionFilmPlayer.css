@@ -84,6 +84,17 @@
   font-size: var(--text-xs);
 }
 
+.attention-film__traveller {
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attention-film__traveller b {
+  color: var(--starlight-100);
+}
+
 .attention-film select {
   min-width: 0;
   max-width: 10rem;
@@ -198,6 +209,11 @@
 
   .attention-film__header h2 {
     grid-row: 1;
+    font-size: var(--text-base);
+  }
+
+  .attention-film__traveller {
+    text-align: center;
   }
 
   .attention-film label,

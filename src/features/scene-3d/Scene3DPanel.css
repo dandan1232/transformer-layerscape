@@ -22,16 +22,31 @@
   background: var(--amber-400);
 }
 
-@media (max-width: 47.99rem), (min-width: 64rem) and (max-width: 74.99rem) {
+@media (max-width: 47.99rem), (min-width: 64rem) {
   .scene3d-actions .scene-control span {
     display: none;
   }
 }
 
 @media (max-width: 47.99rem) {
+  .scene3d-actions {
+    gap: var(--space-1);
+  }
+
+  .scene3d-actions .scene-control {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+
   .scene-panel .scene3d-header {
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
+  }
+}
+
+@media (min-width: 75rem) {
+  [data-theme='light'] .app-shell:not(.is-explore) .scene3d-actions .scene-control:not(.scene3d-film) {
+    color: var(--paper-50);
   }
 }
 

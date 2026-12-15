@@ -1,13 +1,20 @@
-import { Clapperboard, Download, Pause, Play, RotateCcw, Square, X } from 'lucide-react'
+import { Clapperboard, Download, Pause, Play, RotateCcw, Route, Square, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import type { SamplingParameters } from '../../domain/sampling/sampling'
 import type { ModelTrace } from '../../domain/trace/trace'
 import { drawFilm } from './draw-film'
-import { createFilm, filmSeconds, percent, shotAt, shotSeconds, shots } from './film'
+import { drawJourney } from './draw-journey'
+import { createFilm, percent, shotAt, shotSeconds, shots as attentionShots } from './film'
+import { createJourney, journeyShots } from './journey'
 import { filmFormat, recordFilm } from './record-film'
 import './AttentionFilmPlayer.css'
 
+export type FilmMode = 'attention' | 'journey'
+
 interface FilmProps {
+  mode: FilmMode
+  parameters?: SamplingParameters
   trace: ModelTrace
   initialToken: number | null
   initialHead: number | null
@@ -15,7 +22,7 @@ interface FilmProps {
   onClose: () => void
 }
 
-export function AttentionFilmPlayer({ trace, initialToken, initialHead, reducedMotion, onClose }: FilmProps) {
+export function FilmPlayer({ mode, parameters, trace, initialToken, initialHead, reducedMotion, onClose }: FilmProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const position = useRef(0)
@@ -28,18 +35,23 @@ export function AttentionFilmPlayer({ trace, initialToken, initialHead, reducedM
   const [video, setVideo] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [format] = useState(filmFormat)
-  const film = useMemo(() => createFilm(trace, query, head), [trace, query, head])
-  const shot = shotAt(seconds)
+  const journey = useMemo(() => mode === 'journey' ? createJourney(trace, head, parameters) : null,
+    [mode, trace, head, parameters])
+  const film = useMemo(() => journey?.attention ?? createFilm(trace, query, head), [journey, trace, query, head])
+  const shots = journey ? journeyShots : attentionShots
+  const filmSeconds = shots.length * shotSeconds
+  const shot = shotAt(seconds, shots.length)
   const finished = seconds >= filmSeconds
 
   const draw = useCallback((time: number) => {
     const ctx = canvas.current?.getContext('2d')
     if (!ctx) return
     position.current = time
-    const frame = reducedMotion ? (shotAt(time) + 0.5) * shotSeconds : time
-    drawFilm(ctx, film, frame)
+    const frame = reducedMotion ? (shotAt(time, shots.length) + 0.5) * shotSeconds : time
+    if (journey) drawJourney(ctx, journey, frame)
+    else drawFilm(ctx, film, frame)
     setSeconds(Math.floor(time * 10) / 10)
-  }, [film, reducedMotion])
+  }, [film, journey, reducedMotion, shots])
 
   useLayoutEffect(() => {
     const element = dialog.current!
@@ -76,7 +88,7 @@ export function AttentionFilmPlayer({ trace, initialToken, initialHead, reducedM
       cancelAnimationFrame(frame)
       document.removeEventListener('visibilitychange', pauseWhenHidden)
     }
-  }, [draw, playing, recording])
+  }, [draw, playing, recording, filmSeconds])
 
   function seek(time: number) {
     setPlaying(false)
@@ -115,9 +127,15 @@ export function AttentionFilmPlayer({ trace, initialToken, initialHead, reducedM
   return createPortal(
     <dialog ref={dialog} className="attention-film" aria-labelledby="film-title" onCancel={onClose}>
       <header className="attention-film__header">
-        <h2 id="film-title"><Clapperboard size={20} aria-hidden="true" />3D 注意力短片</h2>
+        <h2 id="film-title">
+          {journey
+            ? <><Route size={20} aria-hidden="true" />Token 第一人称穿越</>
+            : <><Clapperboard size={20} aria-hidden="true" />3D 注意力短片</>}
+        </h2>
         <button type="button" aria-label="关闭短片" onClick={onClose}><X size={20} aria-hidden="true" /></button>
-        <label>
+        {journey ? (
+          <span className="attention-film__traveller" title={journey.token}>跟随末词 · <b>{journey.token}</b></span>
+        ) : <label>
           查询词块
           <select value={query} disabled={recording} onChange={(event) => {
             changeFocus()
@@ -125,7 +143,7 @@ export function AttentionFilmPlayer({ trace, initialToken, initialHead, reducedM
           }}>
             {film.tokens.map((token, i) => <option value={i} key={i}>{i + 1} · {token}</option>)}
           </select>
-        </label>
+        </label>}
         <label>
           注意力头
           <select value={head} disabled={recording} onChange={(event) => {
@@ -137,7 +155,7 @@ export function AttentionFilmPlayer({ trace, initialToken, initialHead, reducedM
         </label>
       </header>
       <canvas ref={canvas} width="1280" height="720" aria-hidden="true" />
-      <p className="attention-film__caption" aria-live="polite">{film.captions[shot]}</p>
+      <p className="attention-film__caption" aria-live="polite">{(journey ?? film).captions[shot]}</p>
       <div className="attention-film__controls">
         <button
           type="button"
@@ -169,7 +187,7 @@ export function AttentionFilmPlayer({ trace, initialToken, initialHead, reducedM
         </div>
         {format && (video ? (
           <a className="attention-film__export" href={video}
-            download={`LayerScape-T${query + 1}-H${head + 1}.${format}`}>
+            download={`LayerScape-${journey ? 'Journey-' : ''}T${film.query + 1}-H${head + 1}.${format}`}>
             <Download size={16} aria-hidden="true" />保存 {format.toUpperCase()}
           </a>
         ) : (
@@ -186,11 +204,17 @@ export function AttentionFilmPlayer({ trace, initialToken, initialHead, reducedM
           : !format ? '此浏览器不支持视频导出，仍可播放和逐镜查看。'
           : '视频含画面中的词块和字幕，无声，在本机生成。')}
       </p>
-      <div className="attention-film__values">
+      {journey && shot !== 1 ? (
+        <div className="attention-film__values">
+          {shot === 3 && journey.candidates.map((item) => (
+            <span key={item.tokenId}>{item.token.trim() || '空格'} {percent(item.probability)}</span>
+          ))}
+        </div>
+      ) : <div className="attention-film__values">
         {film.row.map(({ column, masked, value }) => (
           <span key={column}>{film.tokens[column]} {masked ? '被遮住' : percent(value)}</span>
         ))}
-      </div>
+      </div>}
     </dialog>,
     document.body,
   )

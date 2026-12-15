@@ -1,4 +1,4 @@
-import { percent, shotAt, shots, type AttentionFilm } from './film'
+import { percent, shotAt, type AttentionFilm } from './film'
 
 type Context = CanvasRenderingContext2D
 type Point = [number, number]
@@ -24,7 +24,7 @@ function line(ctx: Context, a: Point, b: Point, color: string, width = 1) {
   ctx.stroke()
 }
 
-function label(ctx: Context, text: string, x: number, y: number, font: string,
+export function label(ctx: Context, text: string, x: number, y: number, font: string,
   color: string, align: CanvasTextAlign = 'left', width = 1200) {
   ctx.fillStyle = color
   ctx.font = font
@@ -233,12 +233,16 @@ export function drawFilm(ctx: Context, film: AttentionFilm, seconds: number) {
   for (let x = 48; x < 1260; x += 40) {
     for (let y = 103; y < 608; y += 40) ctx.fillRect(x, y, 2, 2)
   }
-  orbit(ctx, 68, 49, 21, 0, muted)
-  label(ctx, 'LayerScape   /   注意力', 106, 49, `600 25px ${body}`, paper)
-  label(ctx, `${film.source}    /    HEAD ${pad(film.head + 1)}`, 1226, 49, `bold 22px ${body}`, muted, 'right', 680)
   drawMatrix(ctx, film, seconds)
+  drawTitles(ctx, '注意力', `${film.source}    /    HEAD ${pad(film.head + 1)}`, film.captions, shot)
+}
+
+export function drawTitles(ctx: Context, title: string, source: string, captions: readonly string[], shot: number) {
+  orbit(ctx, 68, 49, 21, 0, muted)
+  label(ctx, `LayerScape   /   ${title}`, 106, 49, `600 25px ${body}`, paper)
+  label(ctx, source, 1226, 49, `bold 22px ${body}`, muted, 'right', 680)
   line(ctx, [52, 620], [1228, 620], '#3d5366', 1.5)
-  line(ctx, [52, 620], [52 + 1176 * (shot + 1) / shots.length, 620], gold, 3)
+  line(ctx, [52, 620], [52 + 1176 * (shot + 1) / captions.length, 620], gold, 3)
   label(ctx, pad(shot + 1), 54, 667, `bold 31px ${mono}`, gold)
-  label(ctx, film.captions[shot], 120, 667, `600 30px ${body}`, paper, 'left', 1108)
+  label(ctx, captions[shot], 120, 667, `600 30px ${body}`, paper, 'left', 1108)
 }
