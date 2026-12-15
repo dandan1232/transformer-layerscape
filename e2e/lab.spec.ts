@@ -1,0 +1,98 @@
+import { expect, test, type Page } from '@playwright/test'
+
+async function openLab(page: Page, width = 1440) {
+  await page.setViewportSize({ width, height: 900 })
+  await page.addInitScript(() => {
+    localStorage.setItem('transformer-layerscape:tour-dismissed', 'true')
+    Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined })
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?step=5&mode=guided')
+  const trigger = page.getByRole('button', { name: '打开实验室' })
+  await trigger.focus()
+  await trigger.click()
+  const lab = page.getByRole('dialog', { name: '实验室' })
+  await expect(lab.getByRole('img')).toBeVisible()
+  return lab
+}
+
+test('无需下载模型，可以切换语义层、模型结构、两句预测和写作轮次', async ({ page }) => {
+  const lab = await openLab(page)
+  await expect(lab.getByRole('button', { name: '播放演示' })).toBeVisible()
+  await lab.getByLabel('观察层').selectOption('6')
+  await lab.getByLabel('选中词块').selectOption('2')
+  await expect(lab).toContainText('余弦相似度')
+  await lab.getByLabel('词块来源').selectOption('workbench')
+  await expect(lab.getByLabel('选中词块').locator('option')).toHaveCount(6)
+  await lab.getByRole('button', { name: '模型解剖' }).click()
+  await expect(lab.getByRole('region', { name: '模型解剖' })).toBeVisible()
+  await lab.getByRole('button', { name: '一词之差' }).click()
+  await expect(lab.getByLabel('句子 A')).toHaveValue('The cat likes to')
+  await lab.getByLabel('句子 B').selectOption({ index: 0 })
+  await expect(lab.locator('.lab-observation')).toContainText('0 个位置不同')
+  await lab.getByRole('button', { name: '接力写作' }).click()
+  await lab.getByRole('button', { name: '生成一个词块' }).click()
+  await expect(lab).toContainText('The blue sky is')
+  await lab.getByRole('button', { name: '连续生成' }).click()
+  await lab.getByRole('button', { name: '停止生成' }).click()
+  await lab.getByRole('group', { name: '逐轮回看' }).getByRole('button').first().click()
+  await expect(lab).toContainText('回看第 1 /')
+  await page.keyboard.press('Escape')
+  await expect(lab).toBeHidden()
+  await expect(page.getByRole('button', { name: '打开实验室' })).toBeFocused()
+  await expect(page.getByText('步骤 06 / 14')).toBeVisible()
+})
+
+test('窄屏调整缓存精度与竖屏成片，禁用录制时仍可预览字幕', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'MediaRecorder', { value: undefined }))
+  const lab = await openLab(page, 360)
+  await lab.getByRole('button', { name: 'KV 缓存' }).click()
+  await lab.getByLabel('演示进度').fill('1000')
+  await expect(lab).toContainText('288 KiB')
+  await lab.getByRole('button', { name: '32 位' }).click()
+  await expect(lab).toContainText('576 KiB')
+  await lab.getByRole('button', { name: '制作视频' }).click()
+  await lab.getByRole('button', { name: '竖屏 9:16' }).click()
+  await lab.getByRole('button', { name: '90 秒' }).click()
+  await expect(lab.locator('canvas')).toHaveAttribute('height', '1280')
+  await expect(lab.getByRole('status')).toContainText('不支持')
+  await lab.getByLabel('演示进度').fill('1000')
+  await expect(lab.getByLabel('演示进度')).toHaveAttribute('aria-valuetext', /90\.0 秒/)
+  expect(await lab.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await lab.getByRole('button', { name: '返回实验' }).click()
+  await expect(lab.getByRole('button', { name: '32 位' })).toHaveAttribute('aria-pressed', 'true')
+  await lab.getByRole('button', { name: '视频工厂' }).click()
+  await lab.getByRole('button', { name: '加载真实模型以自定义输入' }).click()
+  await expect(lab).toBeHidden()
+  await expect(page.getByRole('dialog', { name: /加载真实 DistilGPT-2/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: '确认并下载' })).toBeEnabled()
+})
+
+test('录制启动前不加载配音，取消后可回到原实验', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', request => {
+    if (request.url().includes('/lab-voice/')) requests.push(request.url())
+  })
+  const lab = await openLab(page)
+  await lab.getByLabel('演示进度').fill('750')
+  await lab.getByRole('button', { name: '制作视频' }).click()
+  expect(requests).toHaveLength(0)
+  const generate = lab.getByRole('button', { name: /生成 (MP4|WEBM)/ })
+  if (!await generate.count()) {
+    await expect(lab.getByRole('status')).toContainText('不支持')
+    return
+  }
+  await page.route('**/lab-voice/space.mp3', async route => {
+    await route.fulfill({ status: 503 })
+  })
+  await generate.click()
+  await expect(lab.getByRole('alert')).toContainText('配音加载失败')
+  expect(requests).toHaveLength(1)
+  await lab.getByLabel('中文配音').uncheck()
+  await generate.click()
+  await lab.getByRole('button', { name: '取消录制' }).click()
+  await expect(generate).toBeEnabled()
+  expect(requests).toHaveLength(1)
+  await lab.getByRole('button', { name: '返回实验' }).click()
+  await expect(lab.getByLabel('演示进度')).toHaveValue('750')
+})

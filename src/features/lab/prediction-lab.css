@@ -1,0 +1,50 @@
+.lab-controls .prediction-row {
+  display: flex;
+  gap: .35rem;
+  flex-wrap: wrap;
+}
+
+.lab-controls .prediction-row > * {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+.lab-controls .prediction-row button {
+  font-size: .86rem;
+  padding-inline: .45rem;
+}
+
+.lab-controls .prediction-details {
+  font-size: .9rem;
+  line-height: 1.6;
+}
+
+.prediction-details summary {
+  cursor: pointer;
+  color: var(--lab-gold);
+}
+
+.prediction-details table {
+  margin-block-start: .5rem;
+  width: 100%;
+}
+
+.prediction-details td,
+.prediction-details th {
+  padding: .3rem;
+  font-size: .8rem;
+  border-top: 1px solid var(--lab-edge);
+  text-align: left;
+}
+
+.lab-controls .prediction-text {
+  border-left: 2px solid var(--lab-gold);
+  padding-left: .85rem;
+  font-size: 1.12rem;
+  color: #eef6fc;
+  white-space: pre-wrap;
+}
+
+.lab-controls .prediction-text strong {
+  color: var(--lab-gold);
+}

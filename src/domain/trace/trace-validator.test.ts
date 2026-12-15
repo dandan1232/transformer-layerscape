@@ -106,6 +106,23 @@ describe('ModelTrace 运行时校验', () => {
     expectValidationCode(trace, 'INVALID_VALUE')
   })
 
+  it('真实模型的两次残差允许 Float32 加法舍入，仍拒绝错误的和', () => {
+    // The preset shares its embedding and concatenation buffers with other tensors.
+    const tensors = Object.fromEntries(Object.entries(verticalSliceTrace.tensors)
+      .map(([key, tensor]) => [key, { ...tensor, values: [...tensor.values] }]))
+    const trace = { ...verticalSliceTrace, source: 'onnx', tensors }
+    const values = (role: string) => tensors[`tensor:${role}`].values
+    // Large activations from DistilGPT-2, layer 3, "The capital of France is".
+    values('block-input')[0] = 1642.30078125
+    values('attention-output')[0] = 0.002991914749145508
+    values('attention-residual')[0] = 1642.3038330078125
+    values('mlp-output')[0] = 72.03935241699219
+    values('block-output')[0] = 1714.3431396484375
+    expect(() => validateModelTrace(trace)).not.toThrow()
+    values('block-output')[0] += 0.0001
+    expectValidationCode(trace, 'INVALID_VALUE')
+  })
+
   it('拒绝没有逐项相加的 Attention 残差', () => {
     const trace = structuredClone(verticalSliceTrace)
     const residual = trace.tensors['tensor:attention-residual'] as unknown as {

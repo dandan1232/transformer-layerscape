@@ -4,7 +4,9 @@ import { filmFormat, recordFilm } from './record-film'
 function setup() {
   const canvas = document.createElement('canvas')
   const stopTrack = vi.fn()
-  const captureStream = vi.fn(() => ({ getTracks: () => [{ stop: stopTrack }] }))
+  const tracks = [{ stop: stopTrack }]
+  const addTrack = vi.fn((track: typeof tracks[number]) => tracks.push(track))
+  const captureStream = vi.fn(() => ({ addTrack, getTracks: () => tracks }))
   Object.defineProperty(HTMLCanvasElement.prototype, 'captureStream', {
     value: captureStream, configurable: true,
   })
@@ -34,8 +36,8 @@ function setup() {
   const controller = new AbortController()
   const draw = vi.fn()
   return {
-    supported, stopTrack, captureStream, controller, draw,
-    record: () => recordFilm(canvas, 2, draw, controller.signal),
+    supported, stopTrack, captureStream, addTrack, controller, draw,
+    record: (voice?: Parameters<typeof recordFilm>[4]) => recordFilm(canvas, 2, draw, controller.signal, voice),
     encoder: () => encoders.at(-1)!,
     advance: (seconds: number) => tick(100 + seconds * 1000),
   }
@@ -82,6 +84,40 @@ describe('导出注意力短片', () => {
     film.encoder().ondataavailable?.({ data: new Blob(['video']) })
     film.advance(2)
     await expect(result).resolves.toMatchObject({ type: 'video/webm', size: 5 })
+  })
+
+  it('配音单独检测音视频组合，先挂载声音再同步开始', async () => {
+    const film = setup()
+    film.supported.mockImplementation((type) => !type.includes('mp4a'))
+    expect(filmFormat()).toBe('mp4')
+    expect(filmFormat(true)).toBe('webm')
+    const track = { stop: vi.fn() } as unknown as MediaStreamTrack
+    const start = vi.fn(() => {
+      expect(film.addTrack).toHaveBeenCalledWith(track)
+      expect(film.encoder().state).toBe('recording')
+      expect(film.draw).not.toHaveBeenCalled()
+    })
+    const result = film.record({ track, start })
+    film.encoder().ondataavailable?.({ data: new Blob(['audio + video']) })
+    film.advance(2)
+    await expect(result).resolves.toMatchObject({ type: 'video/webm' })
+    expect(start).toHaveBeenCalledOnce()
+    expect(track.stop).toHaveBeenCalledOnce()
+    expect(film.stopTrack).toHaveBeenCalledOnce()
+  })
+
+  it('配音比实际时间慢时，镜头和录制结束时间跟随音轨', async () => {
+    const film = setup()
+    const track = { stop: vi.fn() } as unknown as MediaStreamTrack
+    let seconds = 1.6
+    const result = film.record({ track, start: vi.fn(), elapsed: () => seconds })
+    film.advance(2.1)
+    expect(film.encoder().state).toBe('recording')
+    expect(film.draw).toHaveBeenLastCalledWith(1.6)
+    film.encoder().ondataavailable?.({ data: new Blob(['audio + video']) })
+    seconds = 2
+    film.advance(2.5)
+    await expect(result).resolves.toMatchObject({ type: 'video/mp4' })
   })
 
   it('取消后停止绘制和编码，再次调用不会创建新流', async () => {

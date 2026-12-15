@@ -711,10 +711,14 @@ function validateCoreTensorShapes(
       }
     }
 
+    // ONNX adds these tensors in Float32. At large activations a single
+    // rounding step can exceed the absolute tolerance used for probabilities.
+    const matchesResidual = (actual: number, sum: number) =>
+      (source === 'onnx' && actual === Math.fround(sum)) || approximatelyEqual(actual, sum)
     const blockInput = byRole.get('block-input')?.[0]
     if (blockInput && attentionOutput && attentionResidual) {
       const residualMatches = attentionResidual.values.every((value, index) =>
-        approximatelyEqual(
+        matchesResidual(
           value,
           (blockInput.values[index] ?? 0) + (attentionOutput.values[index] ?? 0),
         ),
@@ -765,7 +769,7 @@ function validateCoreTensorShapes(
 
     if (attentionResidual && mlpOutput && blockOutput) {
       const residualMatches = blockOutput.values.every((value, index) =>
-        approximatelyEqual(
+        matchesResidual(
           value,
           (attentionResidual.values[index] ?? 0) + (mlpOutput.values[index] ?? 0),
         ),

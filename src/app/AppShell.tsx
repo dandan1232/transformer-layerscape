@@ -11,7 +11,7 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Settings2,
+  FlaskConical,
   Workflow,
 } from 'lucide-react'
 import { useStore } from 'zustand'
@@ -27,7 +27,8 @@ import {
 import { LessonQuiz, LessonReview } from '../features/lesson-panel/lesson-quiz'
 import { useLessonQuizAnswers, type LessonQuizAnswers } from '../features/lesson-panel/lesson-quiz-state'
 import { Trace2DPanel } from '../features/trace-2d/Trace2DPanel'
-import { RealModelDownload } from '../features/real-model/RealModelDownload'
+import { RealModelDownload, type ModelSession } from '../features/real-model/RealModelDownload'
+import type { LabProps } from '../features/lab/types'
 import { WelcomeTour } from '../features/onboarding/welcome-tour'
 import { isWelcomeTourDismissed } from '../features/onboarding/welcome-tour-state'
 import { ThemeToggle } from '../features/theme/theme-toggle'
@@ -50,6 +51,8 @@ import { useStepTransition } from '../hooks/use-step-transition'
 import './AppShell.css'
 
 type MobileView = ExplorerView
+
+const LabDialog = lazy(() => import('../features/lab/LabDialog'))
 
 const Scene3DPanel = lazy(() =>
   import('../features/scene-3d/Scene3DPanel').then((module) => ({
@@ -574,6 +577,23 @@ export function AppShell({
     isWelcomeTourDismissed() ? null : 'tour',
   )
   const helpButtonRef = useRef<HTMLButtonElement>(null)
+  const modelSession = useRef<ModelSession>(null)
+  const [lab, setLab] = useState<LabProps | null>(null)
+  const openLab = () => {
+    if (!trace) return
+    store.getState().pausePlayback()
+    const parameters = store.getState().samplingSettings?.current ?? trace.output.defaultSampling
+    const run = modelSession.current?.run
+    setLab({
+      trace, parameters, reducedMotion: capabilities.reducedMotion,
+      infer: run && ((text, selectedLayerIndex, signal) =>
+        run({ text, selectedLayerIndex, sampling: parameters }, signal)),
+      requestModel: () => {
+        setLab(null)
+        modelSession.current?.open()
+      },
+    })
+  }
   const openHelp = useCallback(() => setLearningOverlay('help'), [])
   const closeLearningOverlay = useCallback(() => setLearningOverlay(null), [])
   const restartTour = useCallback(() => setLearningOverlay('tour'), [])
@@ -672,14 +692,15 @@ export function AppShell({
         </div>
 
         <div className="topbar__tools">
-          <RealModelDownload store={store} memoryTier={capabilities.memoryTier} />
+          <button className="lab-trigger" type="button" disabled={!trace} aria-label="打开实验室" title="实验室 · 3D、模型对比与视频工厂" onClick={openLab}>
+            <FlaskConical size={18} aria-hidden="true" />
+            <span>实验室</span>
+          </button>
+          <RealModelDownload ref={modelSession} store={store} memoryTier={capabilities.memoryTier} />
           <ThemeToggle />
           <ShareViewButton store={store} />
           <button ref={helpButtonRef} type="button" aria-label="打开帮助" title="学习帮助（?）" onClick={openHelp}>
             <CircleHelp size={19} aria-hidden="true" />
-          </button>
-          <button type="button" disabled aria-label="打开设置" title="设置即将开放">
-            <Settings2 size={19} aria-hidden="true" />
           </button>
         </div>
         {traceStatus === 'error' && (
@@ -761,12 +782,18 @@ export function AppShell({
               store={store}
               isActive={mobileView === '3d'}
               capabilities={capabilities}
+              suspended={Boolean(lab)}
             />
           </Suspense>
         </FeatureErrorBoundary>
       </main>
 
       <Timeline store={store} lesson={lesson} />
+      {lab && (
+        <Suspense fallback={<span className="lab-loading" role="status">正在打开实验室…</span>}>
+          <LabDialog {...lab} onClose={() => setLab(null)} />
+        </Suspense>
+      )}
       <WelcomeTour open={learningOverlay === 'tour'} onClose={closeLearningOverlay} returnFocusRef={helpButtonRef} />
       <ShortcutsPanel open={learningOverlay === 'help'} onOpen={openHelp} onClose={closeLearningOverlay} onRestartTour={restartTour} returnFocusRef={helpButtonRef} store={store} />
     </div>

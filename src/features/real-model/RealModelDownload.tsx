@@ -1,5 +1,5 @@
 import { Download, LoaderCircle, RotateCcw, X } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from 'react'
 import { useStore } from 'zustand'
 import { OnnxTraceAdapter } from '../../adapters/onnx/onnx-trace-adapter'
 import type { TraceAdapter } from '../../domain/trace/trace'
@@ -43,6 +43,11 @@ export interface RealModelDownloadClient {
   terminate(): void
 }
 
+export interface ModelSession {
+  open: () => void
+  run?: (payload: RunInferencePayload, signal: AbortSignal) => ReturnType<TraceAdapter['load']>
+}
+
 const initialExperiment: RealModelExperimentDraft = {
   text: 'The sky is blue',
   selectedLayerIndex: '5',
@@ -71,11 +76,13 @@ function formatMegabytes(bytes: number) {
 }
 
 export function RealModelDownload({
+  ref,
   createClient = createModelWorkerClient,
   createTraceAdapter = defaultCreateTraceAdapter,
   store = explorerStore,
   memoryTier = 'unknown',
 }: {
+  readonly ref?: Ref<ModelSession>
   readonly createClient?: () => RealModelDownloadClient
   readonly createTraceAdapter?: (
     client: RealModelDownloadClient,
@@ -323,6 +330,16 @@ export function RealModelDownload({
     ? Math.min(100, Math.round((progress.loadedBytes / progress.totalBytes) * 100))
     : 0
   const isReady = state === 'ready' || state === 'ready-closed'
+
+  useImperativeHandle(ref, () => {
+    const client = clientRef.current
+    return {
+      open: () => setState(isReady ? 'ready' : 'confirming'),
+      run: isReady && client && !releasePending
+        ? (payload, signal) => createTraceAdapter(client, payload).load({ signal })
+        : undefined,
+    }
+  }, [createTraceAdapter, isReady, releasePending])
 
   return (
     <>

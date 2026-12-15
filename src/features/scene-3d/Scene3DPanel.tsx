@@ -28,6 +28,7 @@ import {
 import './Scene3DPanel.css'
 
 interface Scene3DPanelProps {
+  readonly suspended?: boolean
   readonly store: ExplorerStoreApi
   readonly isActive: boolean
   readonly capabilities?: DeviceCapabilities
@@ -919,6 +920,7 @@ function SceneFallback({
 }
 
 export function Scene3DPanel({
+  suspended = false,
   store,
   isActive,
   capabilities = detectDeviceCapabilities(),
@@ -1040,7 +1042,7 @@ export function Scene3DPanel({
               aria-label="可旋转的 Transformer 三维模型空间"
               aria-busy={!sceneReady}
               data-scene-ready={sceneReady}
-              frameloop={film ? 'never' : 'always'}
+              frameloop={film || suspended ? 'never' : 'always'}
               dpr={reducedDetail ? 1 : [1, 1.5]}
               camera={{ position: [7, 5, 9], fov: 46, near: 0.1, far: 100 }}
               gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}

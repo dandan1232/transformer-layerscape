@@ -1,0 +1,180 @@
+.lab {
+  color-scheme: dark;
+  --lab-edge: #2a4053;
+  --lab-gold: #ffcb7d;
+  --lab-secondary: #b0c3d5;
+  margin: auto;
+  padding: 0;
+  width: min(94vw, 88rem);
+  max-width: 100%;
+  max-height: 94dvh;
+  border: 1px solid #385067;
+  border-radius: 1rem;
+  background: #0b1927;
+  color: #edf5ff;
+  font-size: .92rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #425d74 transparent;
+  accent-color: var(--lab-gold);
+}
+
+.lab::backdrop { background: rgb(2 9 15 / 84%); }
+.lab :is(h2, h3, p, fieldset) { margin: 0; }
+.lab :focus-visible { outline-color: #ffd898; outline-offset: 2px; }
+.lab :is(button, a, select, input) { min-width: 0; cursor: pointer; }
+.lab :where(button, a, select, input:not([type="range"], [type="checkbox"])) {
+  background: #13273a;
+  color: #d9e6f2;
+  min-height: 2.5rem;
+  padding: .45rem .72rem;
+  border: 1px solid var(--lab-edge);
+  border-radius: .55rem;
+  font-weight: 550;
+}
+.lab :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  text-decoration: none;
+  transition: background .14s, border-color .14s;
+}
+.lab :is(button, a):hover:not(:disabled) { border-color: #6e879d; background: #203a50; }
+.lab button:disabled { cursor: default; opacity: .55; }
+.lab button[aria-pressed="true"] {
+  color: var(--lab-gold);
+  background: #322c26;
+  border-color: #84623c;
+}
+.lab-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .85rem 1.25rem;
+  border-bottom: 1px solid var(--lab-edge);
+}
+.lab-header h2, .lab-header nav { display: flex; align-items: center; gap: .45rem; }
+.lab-header h2 { font-size: 1.1rem; }
+.lab-header h2 svg { color: var(--lab-gold); }
+.lab-header button, .lab-playback button { border-color: transparent; background: transparent; }
+.lab-header nav button { white-space: nowrap; }
+.lab-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  grid-template-rows: minmax(0, 1fr);
+  height: min(calc(94dvh - 4.5rem), 54rem);
+  max-height: calc(94dvh - 4.5rem);
+  min-height: min(34rem, calc(94dvh - 4.5rem));
+}
+.lab-screen {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  align-content: center;
+  background: #060f1a;
+  padding: 1rem 1.35rem;
+}
+.lab-picture {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  align-self: center;
+}
+.lab-picture :is(canvas, video) {
+  display: block;
+  width: min(100%, max(28rem, calc((94dvh - 14rem) * 16 / 9)));
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: .65rem;
+  outline: 1px solid #203347;
+}
+.lab-picture.is-vertical :is(canvas, video) {
+  width: min(100%, max(13rem, calc((94dvh - 14rem) * 9 / 16)));
+  aspect-ratio: 9 / 16;
+}
+.lab-picture .is-orbit { cursor: grab; touch-action: none; }
+.lab-picture .is-orbit:active { cursor: grabbing; }
+.lab-playback { display: flex; align-items: center; gap: .25rem; margin: .6rem 0 .25rem; }
+.lab-playback button { min-width: 2.5rem; padding: 0; }
+.lab-playback input { flex: 1; min-height: 2.5rem; margin: 0 .8rem; }
+.lab-playback span { color: var(--lab-secondary); font: 14px var(--font-mono); font-variant-numeric: tabular-nums; }
+.lab-observation {
+  min-height: 3.3em;
+  line-height: 1.65;
+  color: #d8e7f6;
+  overflow-wrap: anywhere;
+  padding-inline: .5rem;
+}
+.lab-controls {
+  display: flex;
+  flex-direction: column;
+  gap: .9rem;
+  padding: 1.3rem;
+  overflow: auto;
+  min-width: 0;
+  border-left: 1px solid var(--lab-edge);
+  overflow-wrap: anywhere;
+}
+.lab-controls > * { flex-shrink: 0; }
+.lab-source { display: grid; gap: .8rem; }
+.lab-controls h3 { font-size: 1.08rem; line-height: 1.5; }
+.lab-controls :is(p, small) { color: var(--lab-secondary); font-size: .86rem; line-height: 1.65; }
+.lab-controls [role="alert"] { color: #ffb398; }
+.lab-controls label { display: grid; gap: .42rem; color: #d2e0ef; }
+.lab-controls select, .lab-controls input:not([type="checkbox"]) { width: 100%; margin: 0; }
+.lab-controls input[type="range"] { min-height: 1.7rem; }
+.lab-controls input:not([type="checkbox"], [type="range"]) { cursor: text; }
+.lab-controls .lab-voice { display: flex; align-items: center; cursor: pointer; }
+.lab-voice input { width: 1.1rem; height: 1.1rem; }
+.lab-controls fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.lab-controls legend { margin-bottom: .45rem; padding: 0; }
+.lab-controls fieldset button { flex: 1 0 auto; padding-inline: .5rem; }
+.lab-controls .lab-primary {
+  background: var(--lab-gold);
+  border-color: var(--lab-gold);
+  color: #272011;
+  margin-top: auto;
+  min-height: 2.9rem;
+  font-weight: 700;
+}
+.lab-controls .lab-primary:hover:not(:disabled) { background: #ffda9e; border-color: #ffda9e; }
+
+@media (max-width: 66rem) {
+  .lab-header nav { gap: .2rem; }
+  .lab-header nav button { padding-inline: .55rem; }
+  .lab-header nav svg { display: none; }
+  .lab-screen { padding: .8rem; }
+  .lab-body { grid-template-columns: minmax(0, 1fr) 17.5rem; }
+}
+@media (max-width: 53rem), (max-height: 35rem) {
+  .lab {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .lab-header { flex-wrap: wrap; gap: .35rem; padding: .5rem .8rem .7rem; }
+  .lab-header nav { order: 3; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; }
+  .lab-header nav button { font-size: .875rem; padding-inline: .25rem; background-color: #132538; }
+  .lab-header nav button[aria-pressed="true"] { background-color: #322c26; }
+  .lab-body { display: block; height: auto; max-height: none; min-height: 0; }
+  .lab-screen { padding: .65rem; }
+  .lab-picture :is(canvas, video) { width: 100%; }
+  .lab-playback input { margin: 0 .35rem; }
+  .lab-controls { overflow: visible; border: 0; padding: 1rem 1.15rem max(1.25rem, env(safe-area-inset-bottom)); }
+  .lab-controls :is(button, a, select, input[type="text"]) { min-height: 2.75rem; font-size: 1rem; }
+}
+@media (min-width: 38rem) and (max-height: 35rem) {
+  .lab-header nav { grid-template-columns: repeat(6, 1fr); }
+  .lab-picture :is(canvas, video) { width: min(100%, 135dvh); }
+}
