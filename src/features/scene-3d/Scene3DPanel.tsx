@@ -1,6 +1,6 @@
 import { Html, Line, OrbitControls } from '@react-three/drei'
 import { addAfterEffect, Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Focus, MousePointer2, Orbit, RefreshCcw, ShieldCheck } from 'lucide-react'
+import { Clapperboard, Focus, MousePointer2, Orbit, RefreshCcw, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Color,
@@ -16,6 +16,7 @@ import {
 } from '../../platform/capabilities'
 import { selectCurrentStep, selectSelectedEntity } from '../../store/explorer-selectors'
 import type { ExplorerStoreApi } from '../../store/explorer-store'
+import { AttentionFilmPlayer } from '../attention-film/AttentionFilmPlayer'
 import {
   createSceneLayout,
   getCameraTransitionAlpha,
@@ -935,6 +936,7 @@ export function Scene3DPanel({
   const [contextStatus, setContextStatus] = useState<'ready' | 'lost'>('ready')
   const [sceneRevision, setSceneRevision] = useState(0)
   const [sceneReady, setSceneReady] = useState(false)
+  const [filmOpen, setFilmOpen] = useState(false)
   const hasWebGL = capabilities.threeDMode !== 'none'
   const canRenderCanvas = Boolean(trace && layout) && hasWebGL && contextStatus === 'ready'
   const reducedDetail = capabilities.threeDMode === 'reduced'
@@ -974,16 +976,43 @@ export function Scene3DPanel({
           </p>
           <h2 id="scene-heading">Transformer 微型观测场</h2>
         </div>
-        <button
-          className="scene-control"
-          type="button"
-          disabled={cameraMode === 'guided' || !trace}
-          onClick={() => store.getState().setCameraMode('guided')}
-        >
-          <Focus size={17} aria-hidden="true" />
-          返回讲解视角
-        </button>
+        <section className="scene3d-actions" aria-label="三维视图工具">
+          <button
+            type="button"
+            className="scene-control scene3d-film"
+            disabled={!trace || traceStatus !== 'ready'}
+            aria-haspopup="dialog"
+            onClick={() => {
+              store.getState().pausePlayback()
+              setFilmOpen(true)
+            }}
+          >
+            <Clapperboard size={17} aria-hidden="true" />
+            3D 注意力短片
+          </button>
+          <button
+            className="scene-control"
+            type="button"
+            disabled={cameraMode === 'guided' || !trace}
+            aria-label="返回讲解视角"
+            title="返回讲解视角"
+            onClick={() => store.getState().setCameraMode('guided')}
+          >
+            <Focus size={17} aria-hidden="true" />
+            <span>返回讲解视角</span>
+          </button>
+        </section>
       </header>
+
+      {filmOpen && trace && (
+        <AttentionFilmPlayer
+          trace={trace}
+          initialToken={selectedTokenIndex}
+          initialHead={selectedHeadIndex}
+          reducedMotion={reducedMotion}
+          onClose={() => setFilmOpen(false)}
+        />
+      )}
 
       {trace && layout ? (
         <div className="scene3d-stage">
@@ -995,6 +1024,7 @@ export function Scene3DPanel({
               aria-label="可旋转的 Transformer 三维模型空间"
               aria-busy={!sceneReady}
               data-scene-ready={sceneReady}
+              frameloop={filmOpen ? 'never' : 'always'}
               dpr={reducedDetail ? 1 : [1, 1.5]}
               camera={{ position: [7, 5, 9], fov: 46, near: 0.1, far: 100 }}
               gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
@@ -1044,7 +1074,7 @@ export function Scene3DPanel({
           )}
 
           <div className="scene3d-overlay" aria-hidden="true">
-            <span>LAYER 01</span>
+            <span>LAYER {String((trace.entities['head:0']?.layerIndex ?? 0) + 1).padStart(2, '0')}</span>
             <span>TOKEN AXIS</span>
           </div>
           <div className="scene3d-director" aria-hidden="true">

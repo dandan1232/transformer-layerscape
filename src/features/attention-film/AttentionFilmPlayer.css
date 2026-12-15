@@ -1,0 +1,225 @@
+.attention-film {
+  width: min(68rem, max(42rem, calc((100dvh - 15rem) * 16 / 9)));
+  max-width: calc(100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--starlight-100);
+  background: var(--void-900);
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.attention-film::backdrop {
+  background: oklch(8% 0.025 252 / 0.85);
+}
+
+.attention-film canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.attention-film__header,
+.attention-film__controls,
+.attention-film__footer,
+.attention-film__shots,
+.attention-film__header h2,
+.attention-film label,
+.attention-film button,
+.attention-film__export {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.attention-film button,
+.attention-film__export,
+.attention-film select {
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.attention-film :disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.attention-film__header,
+.attention-film__controls,
+.attention-film__footer {
+  padding: var(--space-2) var(--space-4);
+  gap: var(--space-4);
+}
+
+.attention-film__header h2 {
+  margin: 0 auto 0 0;
+  font: 700 1.125rem var(--font-body);
+}
+
+.attention-film__header h2 svg,
+.attention-film button[aria-current] {
+  color: var(--amber-300);
+}
+
+[data-theme='light'] .attention-film button[aria-current] {
+  color: var(--amber-ink);
+}
+
+.attention-film__header button {
+  order: 1;
+}
+
+.attention-film label {
+  font-size: var(--text-xs);
+}
+
+.attention-film select {
+  min-width: 0;
+  max-width: 10rem;
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-dark);
+  background: var(--void-950);
+}
+
+.attention-film__controls {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.attention-film__controls input {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  height: 2.5rem;
+  accent-color: var(--amber-400);
+  cursor: pointer;
+}
+
+.attention-film .attention-film__play {
+  background: var(--amber-300);
+  color: var(--amber-ink);
+  border-radius: 50%;
+  width: 2.75rem;
+}
+
+.attention-film__footer {
+  justify-content: space-between;
+  padding-block: 0;
+}
+
+.attention-film__shots {
+  gap: var(--space-1);
+}
+
+.attention-film__shots span {
+  font: var(--text-xs) var(--font-mono);
+}
+
+.attention-film .attention-film__export,
+.attention-film button[aria-current] {
+  background: var(--void-800);
+  font-weight: 700;
+}
+
+.attention-film button:not(.attention-film__play):not(:disabled):hover,
+.attention-film a:hover {
+  background: var(--void-850);
+}
+
+.attention-film__status {
+  text-align: end;
+  margin: var(--space-2) var(--space-4) var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--starlight-200);
+}
+
+.attention-film__caption,
+.attention-film__values {
+  margin: var(--space-3) var(--space-4);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.attention-film__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+}
+
+@media (min-width: 48rem) {
+  .attention-film__caption,
+  .attention-film__values {
+    position: absolute;
+    margin: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .attention-film {
+    max-width: calc(100% - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .attention-film__header,
+  .attention-film__footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .attention-film__header h2,
+  .attention-film__shots,
+  .attention-film__export {
+    grid-column: 1 / -1;
+  }
+
+  .attention-film__header button {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+
+  .attention-film__header h2 {
+    grid-row: 1;
+  }
+
+  .attention-film label,
+  .attention-film__shots button {
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-1) 0;
+    font-size: var(--text-xs);
+  }
+
+  .attention-film select {
+    width: 100%;
+    max-width: none;
+    font-size: 1rem;
+  }
+
+  .attention-film__shots button {
+    flex: 1;
+  }
+
+  .attention-film__status {
+    margin-block: var(--space-1);
+    text-align: start;
+  }
+}

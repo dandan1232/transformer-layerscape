@@ -4,6 +4,35 @@
 
 .scene3d-header {
   flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+.scene3d-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.app-shell .scene3d-header .scene-control.scene3d-film {
+  color: var(--amber-ink);
+  background: var(--amber-300);
+  font-weight: 700;
+}
+
+.app-shell .scene3d-header .scene-control.scene3d-film:hover {
+  background: var(--amber-400);
+}
+
+@media (max-width: 47.99rem), (min-width: 64rem) and (max-width: 74.99rem) {
+  .scene3d-actions .scene-control span {
+    display: none;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .scene-panel .scene3d-header {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
 }
 
 .scene3d-stage {
