@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { verticalSliceTrace } from '../content/traces/vertical-slice-trace'
 import { decodeSamplingShare, encodeSamplingShare } from '../features/share/sampling-share'
 import { createExplorerStore } from '../store/explorer-store'
-import { createShareUrl, readInitialUrlState, useUrlStateSync } from './use-url-state'
+import { createLabShareUrl, createShareUrl, readInitialUrlState, useUrlStateSync } from './use-url-state'
 
 const settings = {
   baseline: { temperature: 0.5, topK: 5, topP: 0.9, seed: 0 },
@@ -15,6 +15,18 @@ beforeEach(() => {
 })
 
 describe('URL 状态同步', () => {
+  it('实验分享只带路径和当前主题，不复制输入、输出、设置或锚点', () => {
+    const url = createLabShareUrl('https://example.org/lesson/?prompt=PRIVATE&response=TEXT&sampling=secret&lab=space#user', 'cache')
+    expect(url).toBe('https://example.org/lesson/?lab=cache')
+    window.history.replaceState(null, '', '/?lab=cache')
+    expect(readInitialUrlState()).toEqual({ lab: 'cache' })
+  })
+
+  it.each(['unknown', '__proto__', 'constructor', 'cache&lab=space'])('跳过非法或重复实验名 %s', (value) => {
+    window.history.replaceState(null, '', '/?lab=' + value)
+    expect(readInitialUrlState()).toEqual({})
+  })
+
   it('没有分享参数时不生成默认步骤', () => {
     window.history.replaceState(null, '', '/?from=lesson#attention')
     expect(readInitialUrlState()).toEqual({})

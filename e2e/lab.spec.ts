@@ -1,5 +1,33 @@
 import { expect, test, type Page } from '@playwright/test'
 
+test('实验链接可在新窗口直达，关闭后刷新不重开，未知主题回到课程', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (link: string) => { document.body.dataset.copiedLink = link } },
+    })
+  })
+  await page.goto('/?lab=cache&step=5&prompt=PRIVATE#private')
+  const lab = page.getByRole('dialog', { name: '实验室' })
+  await expect(lab.getByRole('region', { name: 'KV 缓存' })).toBeVisible()
+  await lab.getByRole('button', { name: '复制实验链接' }).click()
+  await expect(lab.getByRole('button', { name: '已复制实验链接' })).toBeVisible()
+  const url = await page.evaluate(() => document.body.dataset.copiedLink!)
+  expect(url).toBe(new URL('/?lab=cache', page.url()).href)
+  const other = await context.newPage()
+  await other.goto(url)
+  await expect(other.getByRole('region', { name: 'KV 缓存' })).toBeVisible()
+  await other.getByRole('button', { name: '模型解剖' }).click()
+  await expect(other).toHaveURL(/lab=anatomy/)
+  await other.keyboard.press('Escape')
+  await expect(other).not.toHaveURL(/lab=/)
+  await other.reload()
+  await expect(other.locator('.lab-trigger')).toBeEnabled()
+  await expect(other.locator('dialog.lab')).toHaveCount(0)
+  await other.goto('/?lab=unknown')
+  await expect(other).not.toHaveURL(/lab=/)
+  await expect(other.locator('dialog.lab')).toHaveCount(0)
+})
+
 async function openLab(page: Page, width = 1440) {
   await page.setViewportSize({ width, height: 900 })
   await page.addInitScript(() => {

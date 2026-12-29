@@ -28,7 +28,7 @@ import { LessonQuiz, LessonReview } from '../features/lesson-panel/lesson-quiz'
 import { useLessonQuizAnswers, type LessonQuizAnswers } from '../features/lesson-panel/lesson-quiz-state'
 import { Trace2DPanel } from '../features/trace-2d/Trace2DPanel'
 import { RealModelDownload, type ModelSession } from '../features/real-model/RealModelDownload'
-import type { LabProps } from '../features/lab/types'
+import type { LabProps, LabTopic } from '../features/lab/types'
 import { WelcomeTour } from '../features/onboarding/welcome-tour'
 import { isWelcomeTourDismissed } from '../features/onboarding/welcome-tour-state'
 import { ThemeToggle } from '../features/theme/theme-toggle'
@@ -558,9 +558,11 @@ function WorkspaceUrlSync({ store }: { store: ExplorerStoreApi }) {
 export function AppShell({
   store = explorerStore,
   onRetryTrace,
+  initialLab,
 }: {
   store?: ExplorerStoreApi
   onRetryTrace?: () => void
+  initialLab?: LabTopic
 }) {
   const learningMode = useStore(store, (state) => state.mode)
   const mobileView = useStore(store, (state) => state.view)
@@ -574,18 +576,19 @@ export function AppShell({
   const playback = useStore(store, (state) => state.playback)
   const capabilities = useDeviceCapabilities()
   const [learningOverlay, setLearningOverlay] = useState<'help' | 'tour' | null>(() =>
-    isWelcomeTourDismissed() ? null : 'tour',
+    initialLab || isWelcomeTourDismissed() ? null : 'tour',
   )
   const helpButtonRef = useRef<HTMLButtonElement>(null)
   const modelSession = useRef<ModelSession>(null)
-  const [lab, setLab] = useState<LabProps | null>(null)
-  const openLab = () => {
+  const pendingLab = useRef(initialLab)
+  const [lab, setLab] = useState<(LabProps & { initialTopic: LabTopic }) | null>(null)
+  const openLab = useCallback((initialTopic: LabTopic = 'space') => {
     if (!trace) return
     store.getState().pausePlayback()
     const parameters = store.getState().samplingSettings?.current ?? trace.output.defaultSampling
     const run = modelSession.current?.run
     setLab({
-      trace, parameters, reducedMotion: capabilities.reducedMotion,
+      trace, parameters, initialTopic, reducedMotion: capabilities.reducedMotion,
       infer: run && ((text, selectedLayerIndex, signal) =>
         run({ text, selectedLayerIndex, sampling: parameters }, signal)),
       requestModel: () => {
@@ -593,7 +596,12 @@ export function AppShell({
         modelSession.current?.open()
       },
     })
-  }
+  }, [store, trace, capabilities.reducedMotion])
+  useEffect(() => {
+    if (!pendingLab.current || !trace || traceStatus !== 'ready') return
+    openLab(pendingLab.current)
+    pendingLab.current = undefined
+  }, [trace, traceStatus, openLab])
   const openHelp = useCallback(() => setLearningOverlay('help'), [])
   const closeLearningOverlay = useCallback(() => setLearningOverlay(null), [])
   const restartTour = useCallback(() => setLearningOverlay('tour'), [])
@@ -692,7 +700,7 @@ export function AppShell({
         </div>
 
         <div className="topbar__tools">
-          <button className="lab-trigger" type="button" disabled={!trace} aria-label="打开实验室" title="实验室 · 3D、模型对比与视频工厂" onClick={openLab}>
+          <button className="lab-trigger" type="button" disabled={!trace} aria-label="打开实验室" title="实验室 · 3D、模型对比与视频工厂" onClick={() => openLab()}>
             <FlaskConical size={18} aria-hidden="true" />
             <span>实验室</span>
           </button>

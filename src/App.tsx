@@ -66,6 +66,7 @@ function App() {
   return (
     <AppShell
       store={explorerStore}
+      initialLab={initialUrl.lab}
       onRetryTrace={() => setLoadAttempt((attempt) => attempt + 1)}
     />
   )
