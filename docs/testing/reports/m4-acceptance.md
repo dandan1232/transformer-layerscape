@@ -56,7 +56,7 @@ GitHub Actions 在部署前并行验证 desktop-chromium、desktop-firefox、des
 - SSH 密钥与 known_hosts 只保存在 GitHub Secrets；
 - 远端使用增量同步、临时容器健康检查、带 Commit SHA 镜像和失败自动回滚；
 - Nginx 配置 SPA 回退、指纹资源长期缓存、首页禁止缓存，并发送 nosniff、Referrer-Policy、X-Frame-Options 和 Permissions-Policy；
-- 生产入口：<https://tl.nianan.ggff.net/>。
+- 当前生产入口：<https://150.158.48.172/tl/>。
 
 ## 5. 已知非阻断项
 

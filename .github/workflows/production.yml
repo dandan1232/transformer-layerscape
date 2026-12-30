@@ -123,7 +123,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://tl.nianan.ggff.net/
+      url: https://150.158.48.172/tl/
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -231,4 +231,5 @@ jobs:
             -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
-            "curl --fail --location --retry 3 --retry-all-errors --retry-delay 3 --max-time 20 https://tl.nianan.ggff.net/ > /dev/null"
+            "curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 3 --max-time 20 https://150.158.48.172/tl/" \
+            | grep -F 'Transformer LayerScape' > /dev/null

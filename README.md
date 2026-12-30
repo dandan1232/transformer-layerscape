@@ -2,9 +2,9 @@
 
 跟着 14 步中文课程，看 Transformer 如何拆分 `The sky is deep and blue`、分配注意力并预测下一个词块。
 
-[在线体验](https://tl.nianan.ggff.net/) · [实验室](#在实验室里动手试) · [3D 注意力短片](#试一试-3d-注意力短片) · [本地运行](#本地运行)
+[在线体验](https://150.158.48.172/tl/) · [实验室](#在实验室里动手试) · [3D 注意力短片](#试一试-3d-注意力短片) · [本地运行](#本地运行)
 
-[![层境工作台第 1 步，左侧是中文课程，中间是三维模型，右下角的二维图选中了 deep](./docs/assets/transformer-layerscape-overview.png)](https://tl.nianan.ggff.net/?step=0&mode=guided)
+[![层境工作台第 1 步，左侧是中文课程，中间是三维模型，右下角的二维图选中了 deep](./docs/assets/transformer-layerscape-overview.png)](https://150.158.48.172/tl/?step=0&mode=guided)
 
 ## 第一次观察注意力
 
@@ -16,7 +16,7 @@
 
 ## 在实验室里动手试
 
-[直接进入 KV 缓存实验](https://tl.nianan.ggff.net/?lab=cache)。本地运行时，在开发地址末尾加上 `?lab=cache` 即可。用实验室顶部的「复制实验链接」分享当前主题，链接只带实验名，不附带输入、回答或个人配置。未知主题会回到课程。
+[直接进入 KV 缓存实验](https://150.158.48.172/tl/?lab=cache)。本地运行时，在开发地址末尾加上 `?lab=cache` 即可。用实验室顶部的「复制实验链接」分享当前主题，链接只带实验名，不附带输入、回答或个人配置。未知主题会回到课程。
 
 点击工作台顶部的「实验室」（手机上是烧瓶图标）。六个主题都有示例，无需下载模型。关闭实验室会回到原来的课程位置。下方截图可以点开看大图。
 
@@ -208,7 +208,16 @@ npx playwright install
 - `DEPLOY_SSH_KEY`：仅用于部署的私钥；
 - `DEPLOY_KNOWN_HOSTS`：固定的 SSH 主机公钥记录。
 
-生产入口为 <https://tl.nianan.ggff.net/>。部署工作流也可以从 GitHub Actions 页面手动触发。
+生产入口为 <https://150.158.48.172/tl/>。部署工作流也可以从 GitHub Actions 页面手动触发。
+
+容器仍在根路径提供页面。构建产物使用相对地址，OpenResty 转发时去掉 `/tl/` 前缀。将以下规则放进现有的 IP 站点，保留站点的 HTTPS 跳转与证书配置。
+
+```nginx
+location = /tl { return 308 https://150.158.48.172/tl/$is_args$args; }
+location ^~ /tl/ {
+    proxy_pass http://127.0.0.1:8080/;
+}
+```
 
 ## 开发与提交规范
 

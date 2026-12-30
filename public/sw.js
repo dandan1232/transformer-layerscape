@@ -18,9 +18,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
-  const url = new URL(event.request.url)
-  if (url.origin !== self.location.origin) return
-  if (!url.pathname.startsWith('/assets/') && url.pathname !== '/' && !url.pathname.endsWith('.html')) return
+  const scope = self.registration.scope
+  if (!event.request.url.startsWith(scope)) return
+  const path = new URL(event.request.url).pathname.slice(new URL(scope).pathname.length)
+  if (!path.startsWith('assets/') && path !== '' && !path.endsWith('.html')) return
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
